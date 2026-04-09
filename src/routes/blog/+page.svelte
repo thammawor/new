@@ -1,4 +1,6 @@
 <script>
+  import { goto } from '$app/navigation';
+
   const posts = [
     {
       slug: 'common-denominator-bazi-western',
@@ -46,7 +48,7 @@
       excerpt: 'Practical techniques for reducing token usage while maintaining output quality.',
     },
     {
-      slug: ' enneagram-shadow-work',
+      slug: 'enneagram-shadow-work',
       tag: 'Psychology',
       tagColor: 'bg-[#f59e0b]/10 text-[#f59e0b]',
       date: 'Sep 28, 2023',
@@ -55,6 +57,10 @@
       excerpt: 'Using the Enneagram to identify and integrate unconscious patterns.',
     },
   ];
+
+  function navigateTo(slug) {
+    goto(`/blog/${slug}`);
+  }
 </script>
 
 <svelte:head>
@@ -75,7 +81,10 @@
   <!-- Posts List -->
   <div class="space-y-6">
     {#each posts as post}
-      <article class="group p-6 rounded-2xl hover:bg-[#ffffff] border border-transparent hover:border-[#f0f4f7] transition-all duration-200 cursor-pointer">
+      <article
+        class="group p-6 rounded-2xl hover:bg-[#ffffff] border border-transparent hover:border-[#f0f4f7] transition-all duration-200 cursor-pointer"
+        on:click={() => navigateTo(post.slug)}
+      >
         <div class="flex items-center gap-3 text-xs text-[#566166] mb-3">
           <span class="px-2.5 py-0.5 rounded-full font-medium {post.tagColor}">{post.tag}</span>
           <span>•</span>

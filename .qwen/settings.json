@@ -10,7 +10,8 @@
       "Bash(timeout *)",
       "Bash(type *)",
       "Bash(taskkill *)",
-      "Bash(del *)"
+      "Bash(del *)",
+      "Bash(powershell *)"
     ]
   },
   "$version": 3

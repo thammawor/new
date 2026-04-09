@@ -1,235 +1,38 @@
 <script>
-  import Button from "$lib/components/ui/Button.svelte";
-  import { calculateAstrology } from "$lib/services/astro.js";
+  import { calculateAstrology } from "$lib/services/astro";
+  import { readFortune } from "$lib/services/bazi";
 
   let birthDate = $state("1992-08-08");
   let birthTime = $state("16:49");
-  let birthPlace = $state("");
+  let birthPlace = $state("ยะลา, ประเทศไทย");
 
   let result = $derived(calculateAstrology({ birthDate, birthTime, birthPlace }));
-
-  // --- ซินแซอ่านดวง (Master Fortune Telling) ---
-  function readFortune(bazi) {
-    const lines = [];
-    const dm = bazi.dayMaster;
-    const pillars = bazi.pillars;
-    const el = bazi.elementCount;
-    const tg = bazi.tenGods;
-
-    // ═══════════════════════════════════════
-    // บทนำ
-    // ═══════════════════════════════════════
-    lines.push('╔═══════════════════════════════════════╗');
-    lines.push('║        🔮  ซินแซเปิดดวง  🔮          ║');
-    lines.push('╚═══════════════════════════════════════╝');
-    lines.push('');
-    lines.push(`▶ เจ้าชะตา: ${dm.name} ธาตุ${dm.elementTH} (${dm.trait})`);
-    lines.push(`▶ เกิดปี${pillars.year.zhiFull.animal} เดือน${pillars.month.zhiFull.animal} วัน${pillars.day.zhiFull.animal} เวลา${pillars.hour.zhiFull.animal}`);
-    lines.push(`▶ กังจี: ${bazi.lunarInfo.yearName}年 ${bazi.lunarInfo.monthName}月 ${bazi.lunarInfo.dayName}日 ${bazi.lunarInfo.timeName}時`);
-    lines.push('');
-    lines.push(`${dm.desc}`);
-    lines.push('');
-
-    // ═══════════════════════════════════════
-    // 1. เปิด 4 เสา + 十神
-    // ═══════════════════════════════════════
-    lines.push('📜 ─── เปิดพื้นดวง 4 เสา 8 อักษร ───');
-    lines.push('');
-    for (const key of ['year', 'month', 'day', 'hour']) {
-      const p = pillars[key];
-      const g = tg[key];
-      const marker = key === 'day' ? ' ← ตัวเจ้า' : '';
-      lines.push(`  ${p.meaning.label} │ ${p.gan}${p.zhi} │ ${marker}`);
-      lines.push(`     │ ${p.meaning.desc}`);
-      lines.push(`     │ 天干十神: ${g.stem.name || '—'} (${g.stem.desc || ''})`);
-      if (g.hidden.length > 0) {
-        const hStr = g.hidden.map(h => `${h.stem}${h.el ? '(' + h.el + ')' : ''}: ${h.tenGod.name || ''}`).join(' / ');
-        lines.push(`     │ 藏干: ${hStr}`);
-      }
-      lines.push('');
-    }
-
-    // ═══════════════════════════════════════
-    // 2. วิเคราะห์ 日主 — ตัวตนลึก
-    // ═══════════════════════════════════════
-    lines.push('👤 ─── 日主 วิเคราะห์ตัวตน ───');
-    lines.push('');
-    lines.push(`  ตัวท่าน: ${dm.name} ธาตุ${dm.elementTH}`);
-    lines.push(`  ลักษณะ: ${dm.trait}`);
-    lines.push(`  อุปนิสัย: ${dm.desc}`);
-    lines.push('');
-
-    // ═══════════════════════════════════════
-    // 3. วิเคราะห์ธาตุ — 五行
-    // ═══════════════════════════════════════
-    lines.push('🔥 ─── 五行 วิเคราะห์เบญจธาตุ ───');
-    lines.push('');
-    const elOrder = [['木', 'ไม้', '🌳'], ['火', 'ไฟ', '🔥'], ['土', 'ดิน', '🏔️'], ['金', 'ทอง', '⚡'], ['水', 'น้ำ', '💧']];
-    for (const [char, name, icon] of elOrder) {
-      const count = el[char] || 0;
-      const bar = '■'.repeat(Math.max(1, count));
-      const status = count === 0 ? '❌ ขาด!' : count >= 3 ? '🔥 มากเกิน!' : count >= 2 ? '✓ สมดุล' : '◐ อ่อน';
-      lines.push(`  ${icon} ${name}(${char}): ${bar} ${count} ดวง ${status}`);
-    }
-    lines.push('');
-
-    // 喜用神
-    lines.push(`  🌟 ธาตุคุณ (喜用神): ${bazi.favorable.map(f => f.name + '(' + f.el + ')').join(', ')}`);
-    lines.push(`  ⚠️ ธาตุเสีย (忌神): ${bazi.unfavorable.map(f => f.name + '(' + f.el + ')').join(', ')}`);
-    lines.push('');
-
-    // คำเตือนธาตุ
-    for (const [char, name, icon] of elOrder) {
-      const count = el[char] || 0;
-      if (count >= 3) {
-        const warnings = {
-          '木': 'ธาตุไม้เยอะเกินไป — ดื้อรั้น ยึดมั่น คิดมาก ควรลดการยึดติด ฝึกปล่อยวาง',
-          '火': 'ธาตุไฟเยอะเกินไป — อารมณ์ร้อน เร่งรีบ ใจร้อน ควรฝึกสติ ทำสมาธิ',
-          '土': 'ธาตุดินเยอะเกินไป — เฉื่อยชา ติดสบาย เปลี่ยนแปลงยาก ควรขยับตัว ออกกำลังกาย',
-          '金': 'ธาตุทองเยอะเกินไป — เข้มงวด ตัดสินใจเด็ดขาดเกินไป ควรอ่อนโยน ฟังมากขึ้น',
-          '水': 'ธาตุน้ำเยอะเกินไป — ลอยไปมา ไม่แน่นอน ขาดจุดยืน ควรสร้างรากฐาน'
-        };
-        lines.push(`  ⚠️ ${warnings[char] || ''}`);
-      }
-    }
-    for (const [char, name, icon] of elOrder) {
-      const count = el[char] || 0;
-      if (count === 0) {
-        const fixes = {
-          '木': '💡 ขาดธาตุไม้ — ควรเสริม: ปลูกต้นไม้ ใส่สีเขียว ฝึกความคิดสร้างสรรค์ ทำบุญด้วยการให้ชีวิตสัตว์',
-          '火': '💡 ขาดธาตุไฟ — ควรเสริม: ใช้แสงสว่าง สีแดง/ส้ม เปิดใจให้กล้าแสดงออก ทำบุญด้วยแสงสว่าง',
-          '土': '💡 ขาดธาตุดิน — ควรเสริม: สีส้ม/น้ำตาล ทำกิจกรรมกลางแจ้ง สร้างวินัย ทำบุญด้วยที่ดิน',
-          '金': '💡 ขาดธาตุทอง — ควรเสริม: สีขาว/เงิน ฝึกสมาธิ มีโครงสร้างในชีวิต ทำบุญด้วยโลหะ',
-          'น้ำ': '💡 ขาดธาตุน้ำ — ควรเสริม: สีดำ/น้ำเงิน ดื่มน้ำเยอะ ฝึกฟังให้มากขึ้น ทำบุญด้วยการบริจาค'
-        };
-        lines.push(`  ${fixes[char] || ''}`);
-      }
-    }
-    lines.push('');
-
-    // ═══════════════════════════════════════
-    // 4. 十神 — วิเคราะห์ความสัมพันธ์
-    // ═══════════════════════════════════════
-    lines.push('�️ ─── 十神 วิเคราะห์ 10 เทพ ───');
-    lines.push('');
-    for (const key of ['year', 'month', 'day', 'hour']) {
-      const g = tg[key];
-      const p = pillars[key];
-      lines.push(`  ${p.meaning.label} — ${p.gan}${p.zhi}`);
-      lines.push(`    เทพ: ${g.stem.name || '—'}`);
-      lines.push(`    ความหมาย: ${g.stem.desc || '—'}`);
-    }
-    lines.push('');
-
-    // ═══════════════════════════════════════
-    // 5. การงาน การเงิน
-    // ═══════════════════════════════════════
-    lines.push('💼 ─── การงาน การเงิน ───');
-    lines.push('');
-    const careerAdvice = {
-      '木': 'เหมาะกับงาน: การศึกษา สาธารณสุข สิ่งแวดล้อม เกษตร ศิลปะ การเขียน งานช่วยเหลือ — ท่านเติบโตได้ดีเมื่อได้ช่วยเหลือผู้อื่น',
-      '火': 'เหมาะกับงาน: สื่อสาร การตลาด บันเทิง อาหาร พลังงาน การแสดง ผู้นำ — ท่านสว่างไสวเมื่ออยู่ต่อหน้าคน',
-      '土': 'เหมาะกับงาน: อสังหาริมทรัพย์ การเงิน บริหาร ราชการ วิศวกรรม เกษตร — ท่านมั่นคงเมื่อได้สร้างรากฐาน',
-      '金': 'เหมาะกับงาน: กฎหมาย เทคโนโลยี การเงิน วิเคราะห์ วิศวกรรม การทหาร — ท่านแม่นยำเมื่อต้องใช้เหตุผล',
-      '水': 'เหมาะกับงาน: วิจัย การค้าระหว่างประเทศ การท่องเที่ยว สื่อสาร บันเทิง — ท่านไหลลื่นเมื่อได้เรียนรู้สิ่งใหม่'
-    };
-    lines.push(`  ${careerAdvice[dm.element] || ''}`);
-
-    const wealth = tg.month.stem.name || '';
-    if (wealth.includes('财') || wealth.includes('偏') || wealth.includes('正')) {
-      lines.push(`  💰 ดวงการเงิน: มี${wealth} ในเดือน柱 — การเงินมั่นคง มีรายได้ประจำ`);
-    } else {
-      lines.push(`  💰 ดวงการเงิน: ควรเน้นการออม ลงทุนระยะยาว อย่าใช้เงินตามอารมณ์`);
-    }
-    lines.push('');
-
-    // ═══════════════════════════════════════
-    // 6. คู่ครอง
-    // ═══════════════════════════════════════
-    lines.push('💑 ─── คู่ครอง ความรัก ───');
-    lines.push('');
-    lines.push(`  ${bazi.spouseRelation}`);
-    lines.push('');
-
-    // ═══════════════════════════════════════
-    // 7. สุขภาพ
-    // ═══════════════════════════════════════
-    lines.push('🏥 ─── สุขภาพ ───');
-    lines.push('');
-    const healthMap = {
-      '木': 'ระวัง: ตับ ถุงน้ำดี เส้นเอ็น สายตา — ควรดูแลการนอน อย่านอนดึก กินอาหารบำรุงตับ',
-      '火': 'ระวัง: หัวใจ เลือด ความดัน ตา — ควรออกกำลังกายสม่ำเสมอ ควบคุมความเครียด',
-      '土': 'ระวัง: กระเพาะอาหาร ม้าม กล้ามเนื้อ — ควรกินอาหารเป็นเวลา อย่ากินจุบจิบ',
-      '金': 'ระวัง: ปอด ลำไส้ใหญ่ ผิวหนัง จมูก — ควรหลีกเลี่ยงมลภาวะ ดื่มน้ำอุ่น',
-      '水': 'ระวัง: ไต กระเพาะปัสสาวะ หู ระบบสืบพันธุ์ — ควรดื่มน้ำให้เพียงพอ อย่ากลั้นปัสสาวะ'
-    };
-    for (const [char, name] of elOrder) {
-      if (el[char] === 0) {
-        lines.push(`  ⚠️ ขาด${name} — ${healthMap[char] || ''}`);
-      } else if (el[char] >= 3) {
-        lines.push(`  ⚠️ ${name}เยอะเกิน — ${healthMap[char] || ''}`);
-      }
-    }
-    lines.push('');
-
-    // ═══════════════════════════════════════
-    // 8. 大运 — ดวงชะตา 10 ปี
-    // ═══════════════════════════════════════
-    if (bazi.luckPillars.length > 0) {
-      lines.push('🔄 ─── 大运 ดวงชะตา 10 ปี ───');
-      lines.push('');
-      for (const lp of bazi.luckPillars) {
-        lines.push(`  อายุ ${lp.startAge}-${lp.endAge} ปี (${lp.startYearAge}): ${lp.gan}${lp.zhi}`);
-        lines.push(`    ธาตุ: ${bazi.elementTH[lp.ganEl] || ''}/${bazi.elementTH[lp.zhiEl] || ''} | เทพ: ${lp.tenGod.name || '—'}`);
-      }
-      lines.push('');
-    }
-
-    // ═══════════════════════════════════════
-    // 9. บทสรุป
-    // ═══════════════════════════════════════
-    lines.push('🙏 ─── บทสรุป ───');
-    lines.push('');
-    lines.push(`  ธาตุเด่น: ${bazi.strongest.element} (${bazi.strongest.count} ดวง) — เป็นจุดแข็งของท่าน`);
-    lines.push(`  ธาตุอ่อน: ${bazi.weakest.element} (${bazi.weakest.count} ดวง) — ต้องเสริม`);
-    lines.push(`  ธาตุคุณ: ${bazi.favorable.map(f => f.name).join(', ')} — ใช้ธาตุนี้แล้วชีวิตดีขึ้น`);
-    lines.push('');
-    lines.push('  "ดวงชะตาเป็นเพียงแนวทาง ชีวิตเป็นของท่าน สร้างเองได้"');
-    lines.push('');
-
-    return lines;
-  }
-
-  let fortuneLines = $derived(result.bazi ? readFortune(result.bazi) : []);
+  let reading = $derived(result.bazi ? readFortune(result.bazi) : null);
 </script>
 
 <div class="max-w-5xl mx-auto px-6 py-12">
   <h1 class="heading-display mb-4">
-    <span class="text-[#4d44e3]">Astrology</span> Engine
+    <span style="color: var(--ethereal-primary)">โหราศาสตร์</span>
   </h1>
-  <p class="body-zen text-lg">Synthesize Bazi, Western, Thai, and Indian charts.</p>
+  <p class="body-zen text-lg">วิเคราะห์ดวงชะตาแบบบูรณาการ — จีน ตะวันตก ไทย อินเดีย</p>
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-12">
-
     <!-- Form -->
     <div class="lg:col-span-1">
       <div class="card-obsidian p-8">
-        <h2 class="heading-precise mb-6">Birth Data</h2>
-
+        <h2 class="heading-precise mb-6">ข้อมูลวัน เดือน ปี เกิด</h2>
         <div class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-[#566166] mb-1">Date</label>
+            <label class="block text-sm font-medium body-zen mb-1">วันเกิด</label>
             <input type="date" class="input-hybrid" bind:value={birthDate} />
           </div>
-
           <div>
-            <label class="block text-sm font-medium text-[#566166] mb-1">Time</label>
+            <label class="block text-sm font-medium body-zen mb-1">เวลาเกิด</label>
             <input type="time" class="input-hybrid" bind:value={birthTime} />
           </div>
-
           <div>
-            <label class="block text-sm font-medium text-[#566166] mb-1">Place</label>
-            <input type="text" class="input-hybrid" placeholder="City, Country" bind:value={birthPlace} />
+            <label class="block text-sm font-medium body-zen mb-1">สถานที่เกิด</label>
+            <input type="text" class="input-hybrid" placeholder="เช่น ยะลา ประเทศไทย" bind:value={birthPlace} />
           </div>
         </div>
       </div>
@@ -237,18 +40,165 @@
 
     <!-- Result -->
     <div class="lg:col-span-2">
+      {#if reading}
 
-      <!-- ซินแซอ่านดวง -->
-      <div class="card-obsidian p-8 mb-6 border-l-4 border-[#f59e0b]">
-        <h3 class="text-lg font-bold text-[#2a3439] mb-4">🔮 ซินแซอ่านดวง</h3>
-        <div class="bg-[#0c0c0f] rounded-xl p-6 font-mono text-xs leading-relaxed text-[#d4d4d8] overflow-x-auto whitespace-pre">
-          {#each fortuneLines as line}
-            <div>{line}</div>
-          {/each}
+        <!-- ═══ Day Master ═══ -->
+        <div class="card-obsidian p-8 mb-6" style="border-left: 4px solid var(--ethereal-primary);">
+          <div class="text-sm body-zen mb-1">日主 — ตัวเจ้า (Day Master)</div>
+          <h3 class="heading-precise mb-2">{reading.dayMaster.nameTH}</h3>
+          <div class="text-sm mb-3">
+            <span class="font-bold">ลักษณะ:</span> {reading.dayMaster.trait}
+          </div>
+          <p class="body-zen">{reading.dayMaster.desc}</p>
         </div>
-      </div>
 
+        <!-- ═══ Four Pillars ═══ -->
+        <div class="card-obsidian p-8 mb-6">
+          <h3 class="heading-precise mb-4">📜 4 เสา 8 อักษร — พื้นดวงชะตา</h3>
+          <div class="grid grid-cols-4 gap-3">
+            {#each reading.fourPillars as pillar}
+              <div class="text-center p-3 rounded-xl" style="background: {pillar.isDayMaster ? 'rgba(77,68,227,0.1)' : 'rgba(77,68,227,0.03)'};">
+                <div class="text-2xl mb-1">{pillar.gan}{pillar.zhi}</div>
+                <div class="text-xs font-bold mb-1">{pillar.tenGod.nameTH} ({pillar.tenGod.meaning})</div>
+                <div class="text-xs body-zen">{pillar.label.split('—')[0]}</div>
+                <div class="text-xs body-zen">{pillar.ganTH} {pillar.zhiTH}</div>
+                {#if pillar.isDayMaster}
+                  <div class="text-xs mt-1 font-bold" style="color: var(--ethereal-primary);">← ตัวเจ้า</div>
+                {/if}
+                {#if pillar.hiddenStems.length > 0}
+                  <div class="text-xs mt-1 body-zen">藏: {pillar.hiddenStems.map(h => h.stem).join(', ')}</div>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        </div>
+
+        <!-- ═══ Five Elements ═══ -->
+        <div class="card-obsidian p-8 mb-6">
+          <h3 class="heading-precise mb-4">🔥 เบญจธาตุ 五行 — วิเคราะห์ธาตุ</h3>
+          <div class="space-y-4">
+            {#each reading.elements as elem}
+              <div class="p-3 rounded-xl" style="background: {elem.count === 0 ? 'rgba(239,68,68,0.05)' : elem.count >= 3 ? 'rgba(245,158,11,0.05)' : 'rgba(77,68,227,0.03)'};">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-lg">{elem.icon}</span>
+                  <span class="font-bold text-sm">{elem.element}</span>
+                  <span class="font-mono text-sm body-zen">({elem.char})</span>
+                  <span class="font-mono text-sm">{elem.bar}</span>
+                  <span class="text-xs body-zen">{elem.count} ดวง</span>
+                </div>
+                <div class="text-sm ml-8">{elem.statusDesc}</div>
+                {#if elem.warning}
+                  <div class="text-xs text-red-500 ml-8 mt-1">⚠️ {elem.warning}</div>
+                {/if}
+                {#if elem.fix}
+                  <div class="text-xs text-green-600 ml-8 mt-1">💡 {elem.fix}</div>
+                {/if}
+              </div>
+            {/each}
+          </div>
+          <div class="mt-4 pt-4" style="border-top: 1px solid var(--ethereal-ghost-border);">
+            <div class="text-sm body-zen">🌟 ธาตุคุณ (ควรเสริม): {reading.favorable.map(f => f.name).join(', ')}</div>
+            <div class="text-sm body-zen">⚠️ ธาตุเสีย (ควรเลี่ยง): {reading.unfavorable.map(f => f.name).join(', ')}</div>
+          </div>
+        </div>
+
+        <!-- ═══ Ten Gods ═══ -->
+        <div class="card-obsidian p-8 mb-6">
+          <h3 class="heading-precise mb-4">🏯 十神 — 10 เทพแห่งดวงชะตา</h3>
+          <div class="space-y-3">
+            {#each reading.tenGods as tg}
+              <div class="flex items-start gap-3">
+                <div class="w-24 text-sm font-bold">{tg.pillar.split('—')[0]}</div>
+                <div class="flex-1">
+                  <div class="text-sm"><span class="font-bold">{tg.tenGod.name}</span> — {tg.tenGod.nameTH} ({tg.tenGod.meaning})</div>
+                  <div class="text-xs body-zen">{tg.tenGod.desc}</div>
+                  {#if tg.hiddenStems.length > 0}
+                    <div class="text-xs body-zen mt-1">藏干: {tg.hiddenStems.map(h => `${h.stem}(${h.tenGod})`).join(', ')}</div>
+                  {/if}
+                </div>
+              </div>
+            {/each}
+          </div>
+        </div>
+
+        <!-- ═══ Career & Wealth ═══ -->
+        <div class="card-obsidian p-8 mb-6">
+          <h3 class="heading-precise mb-4">💼 การงาน — การเงิน</h3>
+          <div class="space-y-3">
+            <div>
+              <div class="text-sm font-bold mb-1">อาชีพที่เหมาะสม:</div>
+              <p class="body-zen text-sm">{reading.career.suitableCareers}</p>
+            </div>
+            <div>
+              <div class="text-sm font-bold mb-1">💰 ดวงการเงิน:</div>
+              <p class="body-zen text-sm">{reading.career.wealthDetail}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ Spouse ═══ -->
+        <div class="card-obsidian p-8 mb-6">
+          <h3 class="heading-precise mb-4">💑 คู่ครอง — ความรัก</h3>
+          <p class="body-zen text-sm">{reading.spouse.relation}</p>
+        </div>
+
+        <!-- ═══ Health ═══ -->
+        <div class="card-obsidian p-8 mb-6">
+          <h3 class="heading-precise mb-4">🏥 สุขภาพ</h3>
+          <div class="space-y-2">
+            <p class="body-zen text-sm">{reading.health.dayMasterHealth}</p>
+            {#if reading.health.warnings.length > 0}
+              {#each reading.health.warnings as w}
+                <div class="text-xs text-red-500">⚠️ {w}</div>
+              {/each}
+            {/if}
+          </div>
+        </div>
+
+        <!-- ═══ Luck Pillars ═══ -->
+        {#if reading.luckPillars.length > 0}
+          <div class="card-obsidian p-8 mb-6">
+            <h3 class="heading-precise mb-4">🔄 大运 — ดวงชะตา 10 ปี</h3>
+            <div class="space-y-3">
+              {#each reading.luckPillars as lp}
+                <div class="p-3 rounded-xl" style="background: rgba(77,68,227,0.03);">
+                  <div class="flex items-center gap-4 text-sm">
+                    <span class="font-mono text-xl font-bold">{lp.gan}{lp.zhi}</span>
+                    <div>
+                      <div class="font-bold">อายุ {lp.startAge}-{lp.endAge} ปี</div>
+                      <div class="text-xs body-zen">พ.ศ. {lp.startYear} | ธาตุ {lp.ganEl}/{lp.zhiEl}</div>
+                      <div class="text-xs body-zen">เทพ: {lp.tenGod.name} ({lp.tenGod.meaning})</div>
+                    </div>
+                  </div>
+                </div>
+              {/each}
+            </div>
+          </div>
+        {/if}
+
+        <!-- ═══ Summary ═══ -->
+        <div class="card-obsidian p-8 mb-6" style="border-left: 4px solid var(--ethereal-primary);">
+          <h3 class="heading-precise mb-4">🙏 สรุปดวงชะตา</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div class="p-4 rounded-xl" style="background: rgba(77,68,227,0.05);">
+              <div class="body-zen mb-1">ธาตุเด่น (จุดแข็ง)</div>
+              <div class="font-bold text-lg">{reading.summary.strongestElement}</div>
+              <div class="text-xs body-zen">{reading.summary.strongestCount} ดวง</div>
+            </div>
+            <div class="p-4 rounded-xl" style="background: rgba(239,68,68,0.05);">
+              <div class="body-zen mb-1">ธาตุอ่อน (ต้องเสริม)</div>
+              <div class="font-bold text-lg">{reading.summary.weakestElement}</div>
+              <div class="text-xs body-zen">{reading.summary.weakestCount} ดวง</div>
+            </div>
+            <div class="p-4 rounded-xl" style="background: rgba(16,185,129,0.05);">
+              <div class="body-zen mb-1">🌟 ธาตุคุณ</div>
+              <div class="font-bold text-lg">{reading.summary.favorableElements.join(', ')}</div>
+              <div class="text-xs body-zen">ใช้ธาตุนี้แล้วชีวิตดีขึ้น</div>
+            </div>
+          </div>
+        </div>
+
+      {/if}
     </div>
-
   </div>
 </div>
